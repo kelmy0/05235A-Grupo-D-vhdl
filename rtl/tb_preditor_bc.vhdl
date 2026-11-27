@@ -17,13 +17,13 @@ END tb_preditor_bc;
 
 ARCHITECTURE sim OF tb_preditor_bc IS
 
-    CONSTANT T_CLK : TIME := 10 ns;
+    CONSTANT T_CLK : time := 10 ns;
 
     -- Vetor de saidas, na ordem das colunas da tabela do fsm.md:
     -- zera_cont_viz, inc_cont_viz, sel_viz, zera_soma_dc, ld_soma_dc, ld_dc,
     -- zera_cont_pix, inc_cont_pix, zera_sad, ld_sad, set_min_max, ld_min,
     -- zera_modo, inc_modo, sel_fase, residuo_valido, done
-    SUBTYPE saidas_t IS STD_LOGIC_VECTOR(16 DOWNTO 0);
+    SUBTYPE saidas_t IS std_logic_vector(16 DOWNTO 0);
 
     CONSTANT S_IDLE : saidas_t := "00000000000000000";
     CONSTANT S_INIT : saidas_t := "10010000001010000";
@@ -37,26 +37,27 @@ ARCHITECTURE sim OF tb_preditor_bc IS
     CONSTANT S_GERA_RES : saidas_t := "00000001000000110";
     CONSTANT S_FIM : saidas_t := "00000000000000001";
 
-    SIGNAL clk : STD_LOGIC := '0';
-    SIGNAL reset : STD_LOGIC := '1';
-    SIGNAL start : STD_LOGIC := '0';
-    SIGNAL fim_viz : STD_LOGIC := '0';
-    SIGNAL fim_bloco : STD_LOGIC := '0';
-    SIGNAL ultimo_modo : STD_LOGIC := '0';
+    SIGNAL clk : std_logic := '0';
+    SIGNAL reset : std_logic := '1';
+    SIGNAL start : std_logic := '0';
+    SIGNAL fim_viz : std_logic := '0';
+    SIGNAL fim_bloco : std_logic := '0';
+    SIGNAL ultimo_modo : std_logic := '0';
 
-    SIGNAL zera_cont_viz, inc_cont_viz, sel_viz : STD_LOGIC;
-    SIGNAL zera_soma_dc, ld_soma_dc, ld_dc : STD_LOGIC;
-    SIGNAL zera_cont_pix, inc_cont_pix : STD_LOGIC;
-    SIGNAL zera_sad, ld_sad, set_min_max, ld_min : STD_LOGIC;
-    SIGNAL zera_modo, inc_modo, sel_fase : STD_LOGIC;
-    SIGNAL residuo_valido, done : STD_LOGIC;
+    SIGNAL zera_cont_viz, inc_cont_viz, sel_viz : std_logic;
+    SIGNAL zera_soma_dc, ld_soma_dc, ld_dc : std_logic;
+    SIGNAL zera_cont_pix, inc_cont_pix : std_logic;
+    SIGNAL zera_sad, ld_sad, set_min_max, ld_min : std_logic;
+    SIGNAL zera_modo, inc_modo, sel_fase : std_logic;
+    SIGNAL residuo_valido, done : std_logic;
 
     SIGNAL saidas : saidas_t;
-    SIGNAL fim_sim : BOOLEAN := FALSE;
+    SIGNAL fim_sim : boolean := FALSE;
 
 BEGIN
 
-    clk <= NOT clk AFTER T_CLK / 2 WHEN NOT fim_sim ELSE clk;
+    clk <= NOT clk AFTER T_CLK / 2 WHEN NOT fim_sim ELSE
+           clk;
 
     u_dut : ENTITY work.preditor_bc
         PORT MAP(
@@ -71,17 +72,17 @@ BEGIN
         );
 
     saidas <= zera_cont_viz & inc_cont_viz & sel_viz & zera_soma_dc & ld_soma_dc & ld_dc &
-        zera_cont_pix & inc_cont_pix & zera_sad & ld_sad & set_min_max & ld_min &
-        zera_modo & inc_modo & sel_fase & residuo_valido & done;
+              zera_cont_pix & inc_cont_pix & zera_sad & ld_sad & set_min_max & ld_min &
+              zera_modo & inc_modo & sel_fase & residuo_valido & done;
 
     p_teste : PROCESS
 
-        CONSTANT MAX_MSG : INTEGER := 25; -- maximo de mensagens de falha impressas
-        VARIABLE erros : INTEGER := 0;
-        VARIABLE checks : INTEGER := 0;
+        CONSTANT MAX_MSG : integer := 25; -- maximo de mensagens de falha impressas
+        VARIABLE erros : integer := 0;
+        VARIABLE checks : integer := 0;
         VARIABLE esperado_atual : saidas_t := S_IDLE;
 
-        PROCEDURE falha(msg : STRING) IS
+        PROCEDURE falha(msg : string) IS
         BEGIN
             erros := erros + 1;
             IF erros <= MAX_MSG THEN
@@ -91,16 +92,16 @@ BEGIN
             END IF;
         END PROCEDURE;
 
-        FUNCTION img(v : saidas_t) RETURN STRING IS
-            VARIABLE s : STRING(1 TO 17);
+        FUNCTION img(v : saidas_t) RETURN string IS
+            VARIABLE s : string(1 TO 17);
         BEGIN
             FOR i IN 0 TO 16 LOOP
-                s(i + 1) := STD_LOGIC'image(v(16 - i))(2);
+                s(i + 1) := std_logic'image(v(16 - i))(2);
             END LOOP;
             RETURN s;
         END FUNCTION;
 
-        PROCEDURE confere(esp : saidas_t; nome : STRING) IS
+        PROCEDURE confere(esp : saidas_t; nome : string) IS
         BEGIN
             checks := checks + 1;
             IF saidas /= esp THEN
@@ -111,7 +112,7 @@ BEGIN
 
         -- Aplica as entradas, confere a propriedade Moore (saidas nao mudam com
         -- as entradas), espera a borda de subida e confere as saidas do novo estado.
-        PROCEDURE passo(s, fv, fb, um : STD_LOGIC; esp : saidas_t; nome : STRING) IS
+        PROCEDURE passo(s, fv, fb, um : std_logic; esp : saidas_t; nome : string) IS
         BEGIN
             start <= s;
             fim_viz <= fv;
@@ -127,7 +128,7 @@ BEGIN
             confere(esp, nome);
         END PROCEDURE;
 
-        PROCEDURE aplica_reset(nome : STRING) IS
+        PROCEDURE aplica_reset(nome : string) IS
         BEGIN
             WAIT FOR 3 ns; -- meio do ciclo, longe da borda de subida
             reset <= '1';
@@ -147,7 +148,7 @@ BEGIN
         -- Caminho curto (status todos em '1'): IDLE INIT SOMA_DC CALC_DC INIT_MODO
         -- CALC_SAD COMPARA INIT_RES GERA_RES FIM
         CONSTANT CAMINHO : caminho_t := (S_IDLE, S_INIT, S_SOMA_DC, S_CALC_DC, S_INIT_MODO,
-        S_CALC_SAD, S_COMPARA, S_INIT_RES, S_GERA_RES, S_FIM);
+                                        S_CALC_SAD, S_COMPARA, S_INIT_RES, S_GERA_RES, S_FIM);
 
     BEGIN
         ---------------------------
@@ -219,7 +220,7 @@ BEGIN
             FOR i IN 2 TO n LOOP
                 passo('1', '1', '1', '1', CAMINHO(i), "reset-por-estado: avanco");
             END LOOP;
-            aplica_reset("reset em " & INTEGER'image(n) & "o estado do caminho");
+            aplica_reset("reset em " & integer'image(n) & "o estado do caminho");
         END LOOP;
 
         -- PROX_MODO (fora do caminho curto)
@@ -239,11 +240,11 @@ BEGIN
         ---------------------------
         -- Resumo
         ---------------------------
-        REPORT INTEGER'image(checks) & " verificacoes executadas." SEVERITY note;
+        REPORT integer'image(checks) & " verificacoes executadas." SEVERITY note;
         IF erros = 0 THEN
             REPORT "tb_preditor_bc: TODOS OS TESTES PASSARAM" SEVERITY note;
         ELSE
-            REPORT "tb_preditor_bc: " & INTEGER'image(erros) & " FALHA(S)" SEVERITY failure;
+            REPORT "tb_preditor_bc: " & integer'image(erros) & " FALHA(S)" SEVERITY failure;
         END IF;
         fim_sim <= TRUE;
         WAIT;

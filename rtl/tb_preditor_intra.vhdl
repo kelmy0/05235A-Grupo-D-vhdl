@@ -24,44 +24,45 @@ USE work.tb_modelo_pkg.ALL;
 ---------------------------
 ENTITY tb_preditor_intra IS
     GENERIC (
-        N_ALEATORIOS : NATURAL := 24 -- quantidade de blocos aleatorios por categoria
+        N_ALEATORIOS : natural := 24 -- quantidade de blocos aleatorios por categoria
     );
 END tb_preditor_intra;
 
 ARCHITECTURE sim OF tb_preditor_intra IS
 
-    CONSTANT T_CLK : TIME := 10 ns;
+    CONSTANT T_CLK : time := 10 ns;
 
     -- ciclos entre a borda que captura 'start' e o ciclo em que 'done' = '1'
     -- (INIT conta como ciclo 1):
     --   INIT 1 + SOMA_DC 16 + CALC_DC 1 + 4 x (INIT_MODO 1 + CALC_SAD 256 + COMPARA 1)
     --   + 3 x PROX_MODO + INIT_RES 1 + GERA_RES 256 + FIM 1 = 1311
-    CONSTANT LAT_ESPERADA : INTEGER := 1 + LADO + 1 + N_MODOS * (N_PIX + 2) + (N_MODOS - 1) + 1 + N_PIX + 1;
-    CONSTANT TIMEOUT_CICLOS : INTEGER := LAT_ESPERADA + 200;
+    CONSTANT LAT_ESPERADA : integer := 1 + LADO + 1 + N_MODOS * (N_PIX + 2) + (N_MODOS - 1) + 1 + N_PIX + 1;
+    CONSTANT TIMEOUT_CICLOS : integer := LAT_ESPERADA + 200;
 
-    SIGNAL clk : STD_LOGIC := '0';
-    SIGNAL reset : STD_LOGIC := '1';
-    SIGNAL start : STD_LOGIC := '0';
+    SIGNAL clk : std_logic := '0';
+    SIGNAL reset : std_logic := '1';
+    SIGNAL start : std_logic := '0';
 
-    SIGNAL pixel_topo, pixel_esq, pixel_orig, pixel_canto : STD_LOGIC_VECTOR(PIXEL_W_PADRAO - 1 DOWNTO 0);
-    SIGNAL end_topo, end_esq : STD_LOGIC_VECTOR(END_VIZ_W_PADRAO - 1 DOWNTO 0);
-    SIGNAL end_pixel : STD_LOGIC_VECTOR(END_PIX_W_PADRAO - 1 DOWNTO 0);
-    SIGNAL residuo : STD_LOGIC_VECTOR(RESIDUO_W_PADRAO - 1 DOWNTO 0);
-    SIGNAL residuo_valido : STD_LOGIC;
-    SIGNAL modo_escolhido : STD_LOGIC_VECTOR(MODO_W_PADRAO - 1 DOWNTO 0);
-    SIGNAL sad_min : STD_LOGIC_VECTOR(SAD_W_PADRAO - 1 DOWNTO 0);
-    SIGNAL done : STD_LOGIC;
+    SIGNAL pixel_topo, pixel_esq, pixel_orig, pixel_canto : std_logic_vector(PIXEL_W_PADRAO - 1 DOWNTO 0);
+    SIGNAL end_topo, end_esq : std_logic_vector(END_VIZ_W_PADRAO - 1 DOWNTO 0);
+    SIGNAL end_pixel : std_logic_vector(END_PIX_W_PADRAO - 1 DOWNTO 0);
+    SIGNAL residuo : std_logic_vector(RESIDUO_W_PADRAO - 1 DOWNTO 0);
+    SIGNAL residuo_valido : std_logic;
+    SIGNAL modo_escolhido : std_logic_vector(MODO_W_PADRAO - 1 DOWNTO 0);
+    SIGNAL sad_min : std_logic_vector(SAD_W_PADRAO - 1 DOWNTO 0);
+    SIGNAL done : std_logic;
 
     -- conteudo das memorias externas
     SIGNAL mem_orig : blk_t := (OTHERS => 0);
     SIGNAL mem_topo : viz_t := (OTHERS => 0);
     SIGNAL mem_esq : viz_t := (OTHERS => 0);
 
-    SIGNAL fim_sim : BOOLEAN := FALSE;
+    SIGNAL fim_sim : boolean := FALSE;
 
 BEGIN
 
-    clk <= NOT clk AFTER T_CLK / 2 WHEN NOT fim_sim ELSE clk;
+    clk <= NOT clk AFTER T_CLK / 2 WHEN NOT fim_sim ELSE
+           clk;
 
     ---------------------------
     -- DUT
@@ -79,29 +80,32 @@ BEGIN
     ---------------------------
     -- Memorias externas: leitura combinacional
     ---------------------------
-    pixel_orig <= (OTHERS => 'X') WHEN is_x(end_pixel) ELSE pix_slv(mem_orig(to_integer(unsigned(end_pixel))));
-    pixel_topo <= (OTHERS => 'X') WHEN is_x(end_topo) ELSE pix_slv(mem_topo(to_integer(unsigned(end_topo))));
-    pixel_esq <= (OTHERS => 'X') WHEN is_x(end_esq) ELSE pix_slv(mem_esq(to_integer(unsigned(end_esq))));
+    pixel_orig <= (OTHERS => 'X') WHEN is_x(end_pixel) ELSE
+                  pix_slv(mem_orig(to_integer(unsigned(end_pixel))));
+    pixel_topo <= (OTHERS => 'X') WHEN is_x(end_topo) ELSE
+                  pix_slv(mem_topo(to_integer(unsigned(end_topo))));
+    pixel_esq <= (OTHERS => 'X') WHEN is_x(end_esq) ELSE
+                 pix_slv(mem_esq(to_integer(unsigned(end_esq))));
 
     ---------------------------
     -- Estimulo + verificacao
     ---------------------------
     p_teste : PROCESS
 
-        CONSTANT MAX_MSG : INTEGER := 25; -- maximo de mensagens de falha impressas
-        VARIABLE erros : INTEGER := 0;
-        VARIABLE blocos : INTEGER := 0;
-        VARIABLE s1 : POSITIVE := 20261126;
-        VARIABLE s2 : POSITIVE := 5235;
+        CONSTANT MAX_MSG : integer := 25; -- maximo de mensagens de falha impressas
+        VARIABLE erros : integer := 0;
+        VARIABLE blocos : integer := 0;
+        VARIABLE s1 : positive := 20261126;
+        VARIABLE s2 : positive := 5235;
 
         -- bloco em montagem
         VARIABLE o : blk_t;
         VARIABLE t, e : viz_t;
-        VARIABLE c : INTEGER;
-        VARIABLE r : INTEGER;
+        VARIABLE c : integer;
+        VARIABLE r : integer;
         VARIABLE p : params_t;
 
-        PROCEDURE falha(msg : STRING) IS
+        PROCEDURE falha(msg : string) IS
         BEGIN
             erros := erros + 1;
             IF erros <= MAX_MSG THEN
@@ -111,7 +115,7 @@ BEGIN
             END IF;
         END PROCEDURE;
 
-        PROCEDURE carrega(VARIABLE ob : IN blk_t; VARIABLE tb, eb : IN viz_t; cb : INTEGER) IS
+        PROCEDURE carrega(VARIABLE ob : IN blk_t; VARIABLE tb, eb : IN viz_t; cb : integer) IS
         BEGIN
             mem_orig <= ob;
             mem_topo <= tb;
@@ -120,11 +124,11 @@ BEGIN
         END PROCEDURE;
 
         -- Executa um bloco completo e confere tudo contra o modelo.
-        PROCEDURE executa(nome : STRING; VARIABLE ob : IN blk_t; VARIABLE tb, eb : IN viz_t; cb : INTEGER) IS
+        PROCEDURE executa(nome : string; VARIABLE ob : IN blk_t; VARIABLE tb, eb : IN viz_t; cb : integer) IS
             VARIABLE esp : resultado_t;
-            VARIABLE ciclo, idx, n_val, prim_val, ult_val : INTEGER;
-            VARIABLE ok_bloco : BOOLEAN := TRUE;
-            VARIABLE erros_antes : INTEGER;
+            VARIABLE ciclo, idx, n_val, prim_val, ult_val : integer;
+            VARIABLE ok_bloco : boolean := TRUE;
+            VARIABLE erros_antes : integer;
         BEGIN
             erros_antes := erros;
             esp := modelo(ob, tb, eb, cb);
@@ -143,35 +147,35 @@ BEGIN
             ciclo := 1;
             idx := 0;
             n_val := 0;
-            prim_val := - 1;
-            ult_val := - 1;
+            prim_val := -1;
+            ult_val := -1;
 
             LOOP
                 IF residuo_valido = '1' THEN
                     IF n_val = 0 THEN
                         prim_val := ciclo;
                     ELSIF ult_val /= ciclo - 1 THEN
-                        falha(nome & ": residuo_valido nao e contiguo (ciclo " & INTEGER'image(ciclo) & ")");
+                        falha(nome & ": residuo_valido nao e contiguo (ciclo " & integer'image(ciclo) & ")");
                     END IF;
                     ult_val := ciclo;
                     n_val := n_val + 1;
 
                     IF idx >= N_PIX THEN
-                        falha(nome & ": mais de " & INTEGER'image(N_PIX) & " residuos validos");
+                        falha(nome & ": mais de " & integer'image(N_PIX) & " residuos validos");
                     ELSIF is_x(residuo) THEN
-                        falha(nome & ": residuo com X no pixel " & INTEGER'image(idx));
+                        falha(nome & ": residuo com X no pixel " & integer'image(idx));
                     ELSIF to_integer(signed(residuo)) /= esp.residuo(idx) THEN
-                        falha(nome & ": residuo[" & INTEGER'image(idx) & "] (y=" & INTEGER'image(idx / LADO) &
-                        ", x=" & INTEGER'image(idx MOD LADO) & ") = " & INTEGER'image(to_integer(signed(residuo))) &
-                        ", esperado " & INTEGER'image(esp.residuo(idx)));
+                        falha(nome & ": residuo[" & integer'image(idx) & "] (y=" & integer'image(idx / LADO) &
+                        ", x=" & integer'image(idx MOD LADO) & ") = " & integer'image(to_integer(signed(residuo))) &
+                        ", esperado " & integer'image(esp.residuo(idx)));
                     END IF;
                     idx := idx + 1;
 
                     IF is_x(modo_escolhido) OR to_integer(unsigned(modo_escolhido)) /= esp.modo THEN
-                        falha(nome & ": modo_escolhido durante GERA_RES diferente do esperado (" & INTEGER'image(esp.modo) & ")");
+                        falha(nome & ": modo_escolhido durante GERA_RES diferente do esperado (" & integer'image(esp.modo) & ")");
                     END IF;
                     IF is_x(sad_min) OR to_integer(unsigned(sad_min)) /= esp.sad THEN
-                        falha(nome & ": sad_min durante GERA_RES diferente do esperado (" & INTEGER'image(esp.sad) & ")");
+                        falha(nome & ": sad_min durante GERA_RES diferente do esperado (" & integer'image(esp.sad) & ")");
                     END IF;
                     IF done = '1' THEN
                         falha(nome & ": done junto com residuo_valido");
@@ -180,7 +184,7 @@ BEGIN
 
                 EXIT WHEN done = '1';
                 IF ciclo >= TIMEOUT_CICLOS THEN
-                    falha(nome & ": TIMEOUT - 'done' nao veio em " & INTEGER'image(TIMEOUT_CICLOS) & " ciclos");
+                    falha(nome & ": TIMEOUT - 'done' nao veio em " & integer'image(TIMEOUT_CICLOS) & " ciclos");
                     REPORT "Abortando: a FSM travou. Confira se o BO esta implementado, se tem a porta clk e se os status fim_viz/fim_bloco/ultimo_modo sao gerados." SEVERITY failure;
                     EXIT;
                 END IF;
@@ -190,19 +194,19 @@ BEGIN
 
             IF done = '1' THEN
                 IF ciclo /= LAT_ESPERADA THEN
-                    falha(nome & ": 'done' no ciclo " & INTEGER'image(ciclo) & ", esperado " & INTEGER'image(LAT_ESPERADA));
+                    falha(nome & ": 'done' no ciclo " & integer'image(ciclo) & ", esperado " & integer'image(LAT_ESPERADA));
                 END IF;
                 IF n_val /= N_PIX THEN
-                    falha(nome & ": " & INTEGER'image(n_val) & " residuos validos, esperado " & INTEGER'image(N_PIX));
+                    falha(nome & ": " & integer'image(n_val) & " residuos validos, esperado " & integer'image(N_PIX));
                 END IF;
                 IF ult_val /= ciclo - 1 THEN
                     falha(nome & ": 'done' deveria vir logo depois do ultimo residuo_valido");
                 END IF;
                 IF is_x(modo_escolhido) OR to_integer(unsigned(modo_escolhido)) /= esp.modo THEN
-                    falha(nome & ": modo_escolhido no done diferente do esperado (" & INTEGER'image(esp.modo) & ")");
+                    falha(nome & ": modo_escolhido no done diferente do esperado (" & integer'image(esp.modo) & ")");
                 END IF;
                 IF is_x(sad_min) OR to_integer(unsigned(sad_min)) /= esp.sad THEN
-                    falha(nome & ": sad_min no done diferente do esperado (" & INTEGER'image(esp.sad) & ")");
+                    falha(nome & ": sad_min no done diferente do esperado (" & integer'image(esp.sad) & ")");
                 END IF;
 
                 -- ciclo seguinte: volta ao IDLE, resultados mantidos
@@ -223,15 +227,15 @@ BEGIN
 
             blocos := blocos + 1;
             IF erros = erros_antes THEN
-                REPORT "[OK] " & nome & "  (modo=" & INTEGER'image(esp.modo) & ", sad_min=" & INTEGER'image(esp.sad) & ")" SEVERITY note;
+                REPORT "[OK] " & nome & "  (modo=" & integer'image(esp.modo) & ", sad_min=" & integer'image(esp.sad) & ")" SEVERITY note;
             END IF;
         END PROCEDURE;
 
         ---------------------------
         -- Geradores de blocos
         ---------------------------
-        PROCEDURE rnd_viz(VARIABLE v : OUT viz_t; lo, hi : INTEGER) IS
-            VARIABLE x : INTEGER;
+        PROCEDURE rnd_viz(VARIABLE v : OUT viz_t; lo, hi : integer) IS
+            VARIABLE x : integer;
         BEGIN
             FOR i IN 0 TO LADO - 1 LOOP
                 rnd(s1, s2, lo, hi, x);
@@ -239,22 +243,22 @@ BEGIN
             END LOOP;
         END PROCEDURE;
 
-        PROCEDURE const_viz(VARIABLE v : OUT viz_t; k : INTEGER) IS
+        PROCEDURE const_viz(VARIABLE v : OUT viz_t; k : integer) IS
         BEGIN
             FOR i IN 0 TO LADO - 1 LOOP
                 v(i) := k;
             END LOOP;
         END PROCEDURE;
 
-        PROCEDURE const_blk(VARIABLE b : OUT blk_t; k : INTEGER) IS
+        PROCEDURE const_blk(VARIABLE b : OUT blk_t; k : integer) IS
         BEGIN
             FOR i IN 0 TO N_PIX - 1 LOOP
                 b(i) := k;
             END LOOP;
         END PROCEDURE;
 
-        PROCEDURE rnd_blk(VARIABLE b : OUT blk_t; lo, hi : INTEGER) IS
-            VARIABLE x : INTEGER;
+        PROCEDURE rnd_blk(VARIABLE b : OUT blk_t; lo, hi : integer) IS
+            VARIABLE x : integer;
         BEGIN
             FOR i IN 0 TO N_PIX - 1 LOOP
                 rnd(s1, s2, lo, hi, x);
@@ -263,14 +267,14 @@ BEGIN
         END PROCEDURE;
 
         -- orig = predicao do modo m (+ ruido em [-ruido, +ruido], saturado)
-        PROCEDURE blk_de_modo(VARIABLE b : OUT blk_t; m : INTEGER; VARIABLE tb, eb : IN viz_t; cb : INTEGER; ruido : INTEGER) IS
+        PROCEDURE blk_de_modo(VARIABLE b : OUT blk_t; m : integer; VARIABLE tb, eb : IN viz_t; cb : integer; ruido : integer) IS
             VARIABLE pp : params_t;
-            VARIABLE n : INTEGER := 0;
+            VARIABLE n : integer := 0;
         BEGIN
             pp := calc_params(tb, eb, cb);
             FOR i IN 0 TO N_PIX - 1 LOOP
                 IF ruido > 0 THEN
-                    rnd(s1, s2, - ruido, ruido, n);
+                    rnd(s1, s2, -ruido, ruido, n);
                 END IF;
                 b(i) := clip1(pred_pixel(m, i MOD LADO, i / LADO, tb, eb, pp) + n);
             END LOOP;
@@ -285,7 +289,7 @@ BEGIN
         reset <= '0';
         WAIT FOR 2 * T_CLK;
 
-        REPORT "Latencia esperada start->done: " & INTEGER'image(LAT_ESPERADA) & " ciclos" SEVERITY note;
+        REPORT "Latencia esperada start->done: " & integer'image(LAT_ESPERADA) & " ciclos" SEVERITY note;
 
         ---------------------------
         -- A) Casos dirigidos
@@ -410,7 +414,7 @@ BEGIN
             rnd_viz(e, 0, 255);
             rnd(s1, s2, 0, 255, c);
             blk_de_modo(o, i MOD N_MODOS, t, e, c, 1 + (i MOD 6));
-            executa("B" & INTEGER'image(i) & " modo-alvo " & INTEGER'image(i MOD N_MODOS) & " + ruido", o, t, e, c);
+            executa("B" & integer'image(i) & " modo-alvo " & integer'image(i MOD N_MODOS) & " + ruido", o, t, e, c);
         END LOOP;
 
         -- B2: vizinhos suaves (mais proximos de blocos reais), orig suave
@@ -419,7 +423,7 @@ BEGIN
             rnd_viz(t, c - 20, c + 20);
             rnd_viz(e, c - 20, c + 20);
             rnd_blk(o, c - 25, c + 25);
-            executa("C" & INTEGER'image(i) & " suave", o, t, e, c);
+            executa("C" & integer'image(i) & " suave", o, t, e, c);
         END LOOP;
 
         -- B3: totalmente aleatorios
@@ -428,7 +432,7 @@ BEGIN
             rnd_viz(e, 0, 255);
             rnd_blk(o, 0, 255);
             rnd(s1, s2, 0, 255, c);
-            executa("D" & INTEGER'image(i) & " ruido total", o, t, e, c);
+            executa("D" & integer'image(i) & " ruido total", o, t, e, c);
         END LOOP;
 
         ---------------------------
@@ -490,11 +494,11 @@ BEGIN
         ---------------------------
         -- Resumo
         ---------------------------
-        REPORT INTEGER'image(blocos) & " blocos simulados." SEVERITY note;
+        REPORT integer'image(blocos) & " blocos simulados." SEVERITY note;
         IF erros = 0 THEN
             REPORT "tb_preditor_intra: TODOS OS TESTES PASSARAM" SEVERITY note;
         ELSE
-            REPORT "tb_preditor_intra: " & INTEGER'image(erros) & " FALHA(S)" SEVERITY failure;
+            REPORT "tb_preditor_intra: " & integer'image(erros) & " FALHA(S)" SEVERITY failure;
         END IF;
         fim_sim <= TRUE;
         WAIT;
