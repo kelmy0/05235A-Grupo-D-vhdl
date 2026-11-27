@@ -1,0 +1,27 @@
+{
+  "grupo": {
+    "nome": "05235A-Grupo-D",
+    "alunos": [
+      { "nome": "Chancel Olivier Sèdjro Affanchao", "matricula": "20150665" },
+      { "nome": "Pedro Joaquim Rocha Junes", "matricula": "26106665" },
+      { "nome": "Riquelme Costa Pantoja", "matricula": "26103111" }
+    ]
+  },
+  "quartus": {
+    "os": "Windows",
+    "versao": "25.1std.0 Build 1129 10/21/2025 SC Lite Edition",
+    "fpga": {
+      "familia": "Cyclone IV E",
+      "dispositivo": "EP4CE40F29C7"
+    }
+  },
+  "utilizacao": {
+    "total combinational functions": 343,
+    "dedicated logic registers": 121,
+    "total pins": 80
+  },
+  "atraso": {
+    "Fmax": 60.73,
+    "unidade": "MHz"
+  }
+}
